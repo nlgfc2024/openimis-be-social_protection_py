@@ -387,6 +387,11 @@ class ExportableSocialProtectionQueryMixin(ExportableQueryMixin):
             qs = default_resolve(None, info, **kwargs)
             qs = qs.filter(**filter_kwargs)
             qs = cls.__append_custom_filters(custom_filters, qs, fields_mapping)
+            # The export writes ORM values directly. Discard select_related
+            # state inherited from a resolver: computed household fields such
+            # as primary recipient are not concrete relations and otherwise
+            # produce an invalid ``select_related('individual')`` on Group.
+            qs = qs.select_related(None)
             if file_format == "xlsx":
                 return cls._create_enrolment_xlsx(
                     qs,

@@ -79,10 +79,11 @@ class BeneficiaryExportColumnTest(SimpleTestCase):
                 result = export(None, info, fields=['id'], fields_columns=json.dumps({}), file_format='xlsx')
                 self.assertEqual(result, 'enrolments.xlsx')
                 xlsx.assert_called_once_with(
-                    resolver.return_value.filter.return_value,
+                    resolver.return_value.filter.return_value.select_related.return_value,
                     field_name,
                     info.context.user,
                     phase_beneficiary_summary_only=False,
                     benefit_plan_id=None,
                 )
+                resolver.return_value.filter.return_value.select_related.assert_called_once_with(None)
                 csv.assert_not_called()
