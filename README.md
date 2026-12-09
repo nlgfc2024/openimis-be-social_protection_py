@@ -393,3 +393,66 @@ Specifically, the `enable_python_workflows` parameter to `true` within module co
 
 Workflows: 
  * beneficiary upload
+
+## Business Monitoring implementation plan
+
+Add a **Business Monitoring** tab immediately after **Grievances** on the Benefit
+Plan beneficiary details page. Enable it when the active Project Social Protection
+deployment mode is `project_type = TRAINING`. Support both individual and household
+enrolments. Business Monitoring submissions belong to the programme enrolment and
+can be recorded across reporting periods.
+
+### Programme form configuration
+
+- Add a Business Monitoring configuration to Social Protection in Django admin.
+  Key each form by the exact Benefit Plan code used in that deployment, with no
+  shared fallback questionnaire. If a programme has no form, the Business Monitoring tab
+  displays a configuration empty state.
+- Define a stable field key, label, type, display order, and required flag for each
+  field. Add choices, units, minimum and maximum values, or conditional visibility
+  and required rules where the indicator needs them. Validate duplicate keys,
+  unknown programme codes, incompatible rules, and invalid field dependencies
+  before saving the configuration.
+- Expose the effective form version to the frontend. Render its fields dynamically,
+  and validate the submitted answers against the same version on the backend.
+  If the configured form changes while an entry is open, prompt staff to reload
+  the form before submitting.
+
+### Initial programme questionnaires
+
+| Programme | Fields derived from the monitoring framework |
+| --- | --- |
+| UPG | Household income in MK, sanitation access and facility type, active business and category, monthly business earnings in MK when active, food availability over the last seven days, service linkage counts and types, productive asset count, housing materials and condition, microcredit access, highest loan amount in MK, and repayment category or percentage. |
+| RMEP | Enterprise income, sales, expenses, profit, and savings in MK, where savings are held, and total enterprise workers broken down by owner, paid workers, and unpaid workers. |
+
+Use whole numbers for counts, restrict UPG food availability to 0–7 days, and
+apply a 0–100 range if repayment is recorded as a percentage. Calculate RMEP
+profit from enterprise income minus operating expenses using decimal arithmetic.
+Keep income and sales as separate indicators from the RMEP workbook.
+
+### Storage and access
+
+- Store each submission as a separate MIS record against the individual or group
+  Benefit Plan enrolment. Save its reporting period, programme, validated
+  answers, form version and field definitions, submitter, and timestamps. Use
+  the saved definitions to render historical answers after a form changes.
+- Provide a history list and an **Add Monitoring Record** action. Load and save
+  data through the beneficiary's enrolment. Use separate view and submit
+  permissions, enforce Benefit Plan access, and enforce active TRAINING mode on
+  the backend as well as in the UI.
+- Keep monitoring submissions separate from Training attendance and the
+  prototype household topic-completion data.
+
+### Delivery and acceptance
+
+1. Implement the Django admin schema, validation, and effective-form API.
+2. Add the submission model, migration, scoped create and list API, and audit
+   fields.
+3. Add the beneficiary tab, configuration-driven form, and submission history
+   to the Social Protection frontend.
+4. Verify both programme forms, conditional and required inputs, multiple
+   submissions, historic form versions, cross-programme access, and WORK mode.
+
+Before shipping the initial forms, confirm the UPG and RMEP programme codes per
+deployment, required flags, categorical choices, reporting frequency, and how
+to handle corrections or multiple submissions for the same reporting period.
