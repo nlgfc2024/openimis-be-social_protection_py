@@ -443,16 +443,13 @@ Keep income and sales as separate indicators from the RMEP workbook.
 - Keep monitoring submissions separate from Training attendance and the
   prototype household topic-completion data.
 
-### Delivery and acceptance
+### Proposed issue breakdown
 
-1. Implement the Django admin schema, validation, and effective-form API.
-2. Add the submission model, migration, scoped create and list API, and audit
-   fields.
-3. Add the beneficiary tab, configuration-driven form, and submission history
-   to the Social Protection frontend.
-4. Verify both programme forms, conditional and required inputs, multiple
-   submissions, historic form versions, cross-programme access, and WORK mode.
-
-Before shipping the initial forms, confirm the UPG and RMEP programme codes per
-deployment, required flags, categorical choices, reporting frequency, and how
-to handle corrections or multiple submissions for the same reporting period.
+| Issue | Scope and acceptance criteria | Depends on |
+| --- | --- | --- |
+| 1. Confirm UPG and RMEP form requirements | Confirm the exact Benefit Plan codes per deployment, required fields, categorical choices, conditional questions, reporting frequency, and rules for corrections or multiple submissions in the same period. Record the decisions alongside the workbook field mapping. | — |
+| 2. Configure and validate monitoring forms in Django admin | Add Social Protection configuration keyed by Benefit Plan code. Admins can save valid field definitions and receive errors identifying unknown codes, duplicate field keys, invalid choices or ranges, and invalid conditional dependencies. Expose a versioned effective-form API with programme access checks. | — |
+| 3. Store and retrieve monitoring submissions in MIS | Add the migration, submission model, and scoped create and list APIs for individual and household enrolments. Record the reporting period, answers, form version, field definitions, and audit information. Reject stale form versions, invalid answers, cross-programme access, and WORK-mode calls. Historical responses remain readable after configuration changes. | 2 |
+| 4. Add the Business Monitoring beneficiary tab | Place the tab next to Grievances for TRAINING deployments. Render fields, conditional questions, validation errors, and the no-configuration state from the effective form. Users with submit permission can add a record and see it in the history list. | 2, 3 |
+| 5. Prepare the UPG and RMEP configurations | Translate the approved workbook mapping into configuration entries for both programmes. Verify MK amounts, whole-number counts, UPG food availability from 0 to 7 days, and RMEP profit derived from income minus operating expenses. | 1, 2 |
+| 6. Verify both programmes end to end | Create and view records for both programmes, covering individual and household enrolments, permissions, invalid submissions, multiple reporting periods, form-version changes, and the WORK-mode gate. Document how to enable and verify the feature in a deployment. | 3, 4, 5 |
