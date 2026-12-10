@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import Func
 from django.utils.translation import gettext as _
@@ -139,6 +140,38 @@ class GroupBeneficiary(core_models.HistoryBusinessModel):
 
         group_queryset = Group.get_queryset(groups, user)
         return queryset.filter(group__in=group_queryset)
+
+
+class BusinessMonitoringRecord(models.Model):
+    id = models.UUIDField(primary_key=True, editable=False)
+    beneficiary = models.ForeignKey(Beneficiary, models.PROTECT, null=True, related_name="monitoring_records")
+    group_beneficiary = models.ForeignKey(
+        GroupBeneficiary, models.PROTECT, null=True, related_name="monitoring_records",
+    )
+    period_start = models.DateField()
+    period_end = models.DateField()
+    answers = models.JSONField()
+    form = models.JSONField()
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    date_submitted = models.DateTimeField(auto_now_add=True)
+    date_updated = models.DateTimeField(null=True)
+    date_deleted = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ("-date_submitted", "-id")
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    models.Q(beneficiary__isnull=False, group_beneficiary__isnull=True)
+                    | models.Q(beneficiary__isnull=True, group_beneficiary__isnull=False)
+                ),
+                name="monitoring_record_exactly_one_enrolment",
+            ),
+            models.CheckConstraint(
+                check=models.Q(period_end__gte=models.F("period_start")),
+                name="monitoring_record_valid_period",
+            ),
+        ]
 
 
 class JSONUpdate(Func):
