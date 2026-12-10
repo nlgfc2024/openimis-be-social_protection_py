@@ -7,7 +7,6 @@ from django.core.exceptions import ValidationError
 from core.custom_filters import CustomFilterRegistryPoint
 from core.data_masking import MaskingClassRegistryPoint
 from core.module_config_registry import register_reloader, register_validator
-from social_protection.business_monitoring_config import validate_monitoring_configuration
 from social_protection.phase_defaults import validate_benefit_plan_creation_defaults
 
 logger = logging.getLogger(__name__)
@@ -18,11 +17,6 @@ DEFAULT_CONFIG = {
     "gql_benefit_plan_update_perms": ["160003"],
     "gql_benefit_plan_delete_perms": ["160004"],
     "gql_benefit_plan_close_perms": ["160005"],
-    "business_monitoring": {"programmes": {}},
-    "gql_business_monitoring_view_perms": ["171007"],
-    "gql_business_monitoring_submit_perms": ["171008"],
-    "gql_business_monitoring_edit_perms": ["171009"],
-    "gql_business_monitoring_delete_perms": ["171010"],
     "enable_benefit_plan_access_control": False,
     "gql_benefit_plan_all_access_perms": ["160006"],
     "gql_benefit_plan_assignment_manage_perms": ["160007"],
@@ -146,16 +140,7 @@ class SocialProtectionConfig(AppConfig):
         return {**copy.deepcopy(DEFAULT_CONFIG), **instance._cfg}
 
     def _validate_module_config(self, instance):
-        config = self._merge_with_defaults(instance)
-        self.__validate_config(config)
-        programmes = config["business_monitoring"]["programmes"]
-        if programmes:
-            from social_protection.models import BenefitPlan
-
-            known_codes = set(BenefitPlan.objects.filter(
-                code__in=programmes, is_deleted=False,
-            ).values_list("code", flat=True))
-            validate_monitoring_configuration(config["business_monitoring"], known_codes)
+        self.__validate_config(self._merge_with_defaults(instance))
 
     def _reload_module_config(self, instance):
         config = self._merge_with_defaults(instance)
@@ -240,12 +225,8 @@ class SocialProtectionConfig(AppConfig):
         for field in (
             "gql_benefit_plan_all_access_perms",
             "gql_benefit_plan_assignment_manage_perms",
-            "gql_business_monitoring_view_perms",
-            "gql_business_monitoring_submit_perms",
-            "gql_business_monitoring_edit_perms",
-            "gql_business_monitoring_delete_perms",
         ):
-            permissions = cfg.get(field, DEFAULT_CONFIG[field])
+            permissions = cfg.get(field)
             if (
                 not isinstance(permissions, list)
                 or not permissions
@@ -257,7 +238,6 @@ class SocialProtectionConfig(AppConfig):
                 errors.append(
                     f"{field} must be a non-empty list of permission strings."
                 )
-        validate_monitoring_configuration(cfg.get("business_monitoring", DEFAULT_CONFIG["business_monitoring"]))
         validate_benefit_plan_creation_defaults(
             cfg.get("benefit_plan_creation_defaults", {})
         )

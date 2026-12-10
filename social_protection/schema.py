@@ -15,10 +15,6 @@ from core.schema import OrderedDjangoFilterConnectionField
 from core.services import wait_for_mutation
 from core.utils import append_validity_filter, validate_json_schema
 from social_protection.apps import SocialProtectionConfig
-from social_protection.business_monitoring_schema import (
-    BusinessMonitoringQuery, DeleteBusinessMonitoringRecord, SubmitBusinessMonitoringRecord,
-    UpdateBusinessMonitoringRecord,
-)
 from social_protection.gql_mutations import (
     CreateBenefitPlanMutation,
     UpdateBenefitPlanMutation,
@@ -78,7 +74,7 @@ class BfTypeEnum(graphene.Enum):
     GROUP = BenefitPlan.BenefitPlanType.GROUP_TYPE
 
 
-class Query(ExportableSocialProtectionQueryMixin, BusinessMonitoringQuery):
+class Query(ExportableSocialProtectionQueryMixin, graphene.ObjectType):
     export_patches = {
         'beneficiary': [
             patch_details
@@ -723,9 +719,6 @@ class Query(ExportableSocialProtectionQueryMixin, BusinessMonitoringQuery):
         return Q(**{query_key: village_ids})
 
 class Mutation(graphene.ObjectType):
-    submit_business_monitoring_record = SubmitBusinessMonitoringRecord.Field()
-    update_business_monitoring_record = UpdateBusinessMonitoringRecord.Field()
-    delete_business_monitoring_record = DeleteBusinessMonitoringRecord.Field()
     create_benefit_plan = CreateBenefitPlanMutation.Field()
     update_benefit_plan = UpdateBenefitPlanMutation.Field()
     delete_benefit_plan = DeleteBenefitPlanMutation.Field()
