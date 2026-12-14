@@ -4,8 +4,11 @@ from django.test import SimpleTestCase, TestCase
 
 from core.test_helpers import create_test_interactive_user
 from individual.models import Group, GroupIndividual, Individual
-from location.models import Catchment, Location, MicroCatchment, MicroCatchmentCatchment, MicroCatchmentGVH
+from location.models import (
+    Catchment, Location, MicroCatchment, MicroCatchmentCatchment, MicroCatchmentGVH, MicroCatchmentTA,
+)
 from social_protection.models import BenefitPlan, GroupBeneficiary
+from social_protection.locations import location_names
 from social_protection.reporting import age_group, completed_years, household_enrolment_fields, worker_fields
 
 
@@ -91,3 +94,32 @@ class HouseholdEnrolmentFieldsTest(TestCase):
         GroupIndividual.objects.filter(individual=self.worker).update(json_ext={})
 
         self.assertIsNone(household_enrolment_fields(self.enrolment)["primary_worker"])
+
+    def test_ages_default_to_the_enrolment_date(self):
+        enrolled_on = self.enrolment.date_created.date()
+        worker = household_enrolment_fields(self.enrolment)["primary_worker"]
+
+        self.assertEqual(worker["age"], completed_years(date(1996, 1, 1), enrolled_on))
+
+    def test_micro_catchments_come_from_both_the_gvh_and_the_ta(self):
+        ta_micro = MicroCatchment.objects.create(code="MC0", name="Micro zero", district=self.levels["R"],
+                                                 audit_user_id=-1)
+        MicroCatchmentTA.objects.create(micro_catchment=ta_micro, location=self.levels["D"], audit_user_id=-1)
+
+        location = household_enrolment_fields(self.enrolment)["location"]
+
+        self.assertEqual(location["micro_catchments"], ["Micro one", "Micro zero"])
+
+    def test_several_primary_workers_leave_the_household_without_one(self):
+        second = self._member("Cara", {"primary_worker": True}, {"gender": "Female"})
+        Group.objects.filter(pk=self.group.pk).update(json_ext={"validation_status": "VERIFIED"})
+
+        with self.assertLogs("social_protection.locations", level="WARNING"):
+            self.assertIsNone(household_enrolment_fields(self.enrolment)["primary_worker"])
+        self.assertTrue(second.pk)
+
+    def test_location_names_follow_the_levels(self):
+        self.assertEqual(location_names(self.levels["V"]), ("Report R", "Report D", "Report W", "Report V"))
+        self.assertEqual(location_names(self.levels["D"]), ("Report R", "Report D", "", ""))
+        self.assertEqual(location_names(None), ("", "", "", ""))
+
