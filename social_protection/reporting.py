@@ -1,18 +1,21 @@
 """Report fields of a household enrolment (GroupBeneficiary), indexed for the OpenSearch dashboards.
 
-Kept apart from documents.py so the rules can be tested: the OpenSearch documents only load outside unit tests.
-Location and micro-catchment rules follow the enrolment export (export_mixin), so dashboards and exports agree.
+Kept apart from documents.py so the rules can be tested. Locations, micro-catchments and the primary worker come
+from social_protection.locations, which the enrolment export also uses, so dashboards and exports agree.
 """
 from datetime import date
 
 from django.apps import apps
 
 from individual.primary_recipients import authoritative_primary_worker_memberships
+from social_protection.locations import (
+    LEVEL_TYPES, household_micro_catchments, location_chain, micro_catchments_by_location, single_primary_worker,
+)
 
 # Age groups of the PWP reports requirements
 AGE_GROUPS = ((18, 35, "Youth (18-35)"), (36, 60, "Middle aged (36-60)"), (61, None, "Elderly (above 60)"))
 UNDER_AGE_GROUP = "Under 18"
-LOCATION_LEVELS = {"R": "district", "D": "ta", "W": "gvh", "V": "village"}
+LEVEL_NAMES = dict(zip(LEVEL_TYPES, ("district", "ta", "gvh", "village")))
 
 
 def completed_years(born, on):
@@ -36,33 +39,16 @@ def _named(location):
 
 def location_levels(location):
     """{district, ta, gvh, village}: code and name of each level above (and including) ``location``."""
-    levels = dict.fromkeys(LOCATION_LEVELS.values())
-    seen = set()
-    while location is not None and location.pk not in seen:
-        seen.add(location.pk)
-        if location.type in LOCATION_LEVELS:
-            levels[LOCATION_LEVELS[location.type]] = _named(location)
-        location = location.parent
-    return levels
+    chain = location_chain(location)
+    return {name: _named(chain.get(level)) for level, name in LEVEL_NAMES.items()}
 
 
 def micro_catchments(location):
-    """Active micro-catchments linked to the location's GVH, else its TA (as in the enrolment export), by name."""
-    MicroCatchmentGVH = apps.get_model("location", "MicroCatchmentGVH")
-    MicroCatchmentTA = apps.get_model("location", "MicroCatchmentTA")
-    ids = {}
-    current, seen = location, set()
-    while current is not None and current.pk not in seen:
-        seen.add(current.pk)
-        ids[current.type] = current.pk
-        current = current.parent
-    found = []
-    for model, level in ((MicroCatchmentGVH, "W"), (MicroCatchmentTA, "D")):
-        if ids.get(level):
-            found += [link.micro_catchment for link in model.objects.filter(
-                location_id=ids[level], validity_to__isnull=True, micro_catchment__validity_to__isnull=True,
-            ).select_related("micro_catchment")]
-    return sorted({item.pk: item for item in found}.values(), key=lambda item: item.name)
+    """Active micro-catchments of both the location's GVH and its TA, as in the enrolment export, by name."""
+    chain = location_chain(location)
+    linked = micro_catchments_by_location([chain["W"].id] if "W" in chain else [],
+                                          [chain["D"].id] if "D" in chain else [])
+    return household_micro_catchments(location, linked)
 
 
 def catchments(micro_catchment_list):
@@ -75,9 +61,10 @@ def catchments(micro_catchment_list):
 
 
 def primary_worker(group):
-    """The household's authoritative primary worker (the member enrolment and KYC use), or None."""
-    membership = (authoritative_primary_worker_memberships().filter(group=group)
-                  .select_related("individual").order_by("id").first())
+    """The household's authoritative primary worker (the member enrolment and KYC use); None when there is none
+    or several, as in the enrolment export."""
+    memberships = list(authoritative_primary_worker_memberships().filter(group=group).select_related("individual"))
+    membership = single_primary_worker(memberships, group.id)
     return membership.individual if membership else None
 
 
@@ -105,7 +92,9 @@ def worker_fields(individual, on=None):
 
 
 def household_enrolment_fields(group_beneficiary, on=None):
-    """Everything the household enrolment document indexes besides its own columns."""
+    """Everything the household enrolment document indexes besides its own columns. Ages are taken on ``on``,
+    by default the enrolment date, so they don't change between reindexes."""
+    on = on or (group_beneficiary.date_created.date() if group_beneficiary.date_created else None)
     group = group_beneficiary.group
     location = group.location
     micro = micro_catchments(location) if location else []
