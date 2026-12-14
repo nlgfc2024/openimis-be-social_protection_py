@@ -10,6 +10,9 @@ from django.core.files.base import ContentFile
 from core.custom_filters import CustomFilterWizardStorage
 from core.models import ExportableQueryModel
 from core.gql.export_mixin import ExportableQueryMixin
+from social_protection.locations import (
+    household_micro_catchments, location_names, micro_catchments_by_location, single_primary_worker,
+)
 
 logger = logging.getLogger(__file__)
 
@@ -42,15 +45,7 @@ class ExportableSocialProtectionQueryMixin(ExportableQueryMixin):
     @staticmethod
     def _location_columns(location):
         """Return Malawi location names regardless of the depth of the stored location."""
-        locations = {}
-        current = location
-        while current:
-            locations[current.type] = current.name
-            current = getattr(current, "parent", None)
-        return (
-            locations.get("R", ""), locations.get("D", ""),
-            locations.get("W", ""), locations.get("V", ""),
-        )
+        return location_names(location)
 
     @staticmethod
     def _enrolment_workbook(rows, columns=ENROLMENT_EXPORT_COLUMNS):
@@ -79,7 +74,6 @@ class ExportableSocialProtectionQueryMixin(ExportableQueryMixin):
         from django.db.models import Count, Prefetch
         from household_validation.identity import get_household_form_number
         from individual.models import GroupIndividual, Individual
-        from location.models import MicroCatchmentGVH, MicroCatchmentTA
         from project_social_protection.models import (
             BeneficiaryProjectEnrollment, GroupBeneficiaryProjectEnrollment,
         )
@@ -196,19 +190,7 @@ class ExportableSocialProtectionQueryMixin(ExportableQueryMixin):
                     for individual_id, individual in Individual.objects.in_bulk(legacy_member_ids).items()
                 }
 
-            micro_catchments_by_location = {}
-            for link in MicroCatchmentGVH.objects.filter(
-                location_id__in=record_location_ids["W"],
-                validity_to__isnull=True,
-                micro_catchment__validity_to__isnull=True,
-            ).select_related("micro_catchment"):
-                micro_catchments_by_location.setdefault(link.location_id, []).append(link.micro_catchment.name)
-            for link in MicroCatchmentTA.objects.filter(
-                location_id__in=record_location_ids["D"],
-                validity_to__isnull=True,
-                micro_catchment__validity_to__isnull=True,
-            ).select_related("micro_catchment"):
-                micro_catchments_by_location.setdefault(link.location_id, []).append(link.micro_catchment.name)
+            linked_micro_catchments = micro_catchments_by_location(record_location_ids["W"], record_location_ids["D"])
 
             for record in records:
                 identity = getattr(record, relation)
@@ -221,28 +203,13 @@ class ExportableSocialProtectionQueryMixin(ExportableQueryMixin):
                         continue
                     emitted_household_ids.add(identity.id)
                 district, ta, gvh, village = cls._location_columns(record_locations[record.id])
-                location_ids = {}
-                current = record_locations[record.id]
-                while current:
-                    location_ids[current.type] = current.id
-                    current = getattr(current, "parent", None)
-                micro_catchments = sorted(set(
-                    micro_catchments_by_location.get(location_ids.get("W"), [])
-                    + micro_catchments_by_location.get(location_ids.get("D"), [])
-                ))
+                micro_catchments = sorted({
+                    item.name
+                    for item in household_micro_catchments(record_locations[record.id], linked_micro_catchments)
+                })
                 if phase_beneficiary_summary_only:
-                    primary_memberships = primary_memberships_by_group.get(identity.id, [])
-                    if len(primary_memberships) == 1:
-                        membership = primary_memberships[0]
-                        members = [(membership.individual, membership.role)]
-                    else:
-                        if len(primary_memberships) > 1:
-                            logger.warning(
-                                "Phase summary export found multiple authoritative primary workers "
-                                "for group %s; exporting the household row without a recipient",
-                                identity.id,
-                            )
-                        members = [(None, "")]
+                    membership = single_primary_worker(primary_memberships_by_group.get(identity.id, []), identity.id)
+                    members = [(membership.individual, membership.role) if membership else (None, "")]
                 elif is_group_export:
                     members = [
                         (member.individual, member.role)
