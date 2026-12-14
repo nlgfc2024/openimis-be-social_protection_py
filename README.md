@@ -108,6 +108,22 @@ charts that should be accessible on the visualization page.
 * This file contains dashboard definitions that can be easily uploaded, as described in the "How to Import a Dashboard" 
 section above. It includes definitions of dashboards and the visualizations contained within them.
 
+### PWP summary dashboard
+`import_data/opensearch_pwp_summary_dashboard.ndjson` is the PWP summary dashboard: households enrolled, KYC,
+households working in a period, payments and sub-activities, with Phase and District filters. It reads the
+`group_beneficiary` (this module), `group_project_enrollment` and `project` (project_social_protection) and
+`payment` (payroll) indexes; fill them with `python manage.py opensearch document index -i group_beneficiary
+group_project_enrollment project payment --force -p`.
+
+Import the file as described above, then show it in openIMIS (Dashboards → PWP dashboard) by adding a dashboard
+named `PWP summary` under Dashboards → Manage Dashboards, with the URL:
+
+```
+app/dashboards#/view/8af349f7-d7b1-52d5-a52c-13486fed59ad?embed=true&show-time-filter=true&hide-filter-bar=true&_g=(filters:!(),time:(from:now%2FM,to:now%2FM))
+```
+
+The time range is the payment period for the work panels (default: this month).
+
 ### How to Export Dashboards with Related Objects like Visualizations in OpenSearch?
 * Log in to your OpenSearch instance.
 * Expand the sidebar located on the left side of the page.
