@@ -134,6 +134,9 @@ On the Beneficiary reports page the time range is the payment period (default: t
 working when any of their worklogs falls in it. Wage sheets are the consolidated payrolls, one per district: submitted
 when created, approved once approved for payment.
 
+The file is generated: change `import_data/pwp_dashboards.py` and run it with the backend's Python to rewrite the
+file (`--import` also uploads it to `--osd-url`). It uses the dashboard builder of the individual module.
+
 ### How to Export Dashboards with Related Objects like Visualizations in OpenSearch?
 * Log in to your OpenSearch instance.
 * Expand the sidebar located on the left side of the page.
