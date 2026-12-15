@@ -60,23 +60,19 @@ def primary_worker(group):
 
 
 def worker_fields(individual, on=None):
-    """Who the household's primary worker is, for gender and age breakdowns and KYC coverage.
+    """The household's primary worker, for gender and age breakdowns and KYC coverage.
 
-    KYC is reported as present or not (account number and bank given) with the payment provider; the account
-    number, account name and bank stay out of the index, which dashboard users read without KYC rights.
+    Dashboard users read the indexes without the district and Phase limits of the lists, so no names, date of
+    birth, National ID or account details: KYC is reported as present or not, with the payment provider.
     """
     if individual is None:
         return None
     json_ext = individual.json_ext or {}
     age = completed_years(individual.dob, on or date.today())
     return {
-        "first_name": individual.first_name,
-        "last_name": individual.last_name,
         "gender": json_ext.get("gender") or json_ext.get("sex"),
-        "dob": individual.dob,
         "age": age,
         "age_group": age_group(age),
-        "national_id": json_ext.get("national_id") or json_ext.get("nid"),
         "has_kyc": bool(json_ext.get("account_number") and json_ext.get("bank")),
         "payment_provider_code": json_ext.get("payment_provider_code"),
     }
