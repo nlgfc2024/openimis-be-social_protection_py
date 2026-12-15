@@ -115,12 +115,12 @@ with Phase and District filters:
 | Report page | Dashboard | Index |
 |---|---|---|
 | Group reports (`Group`) | Households enrolled and KYC | `group_beneficiary` (this module) |
-| Beneficiary reports (`Beneficiary`) | Households working in a period and sub-activities | `group_project_enrollment`, `project` (project_social_protection) |
+| Beneficiary reports (`Beneficiary`) | National summary (by district: households enrolled and worked, sub-activities, wage sheets submitted and approved), households working in a period and sub-activities | `group_beneficiary`, `group_project_enrollment`, `project` (project_social_protection), `payroll` (payroll) |
 | Payment reports (`Payment`) | Payees, payments and amounts disbursed | `payment` (payroll) |
 | Grievance reports (`Grievance`) | Grievances by status, category and district | `ticket_report` (grievance_social_protection) |
 
 Fill the indexes with `python manage.py opensearch document index -i group_beneficiary group_project_enrollment
-project payment ticket_report --force -p`, import the file as described above, then set the URL of each dashboard
+project payment payroll ticket_report --force -p`, import the file as described above, then set the URL of each dashboard
 under Dashboards → Manage Dashboards:
 
 ```
@@ -131,7 +131,8 @@ Grievance    app/dashboards#/view/fc9c0344-655e-59b0-bb46-c9b9e9a9a96a?embed=tru
 ```
 
 On the Beneficiary reports page the time range is the payment period (default: this month): households count as
-working when their last worklog falls in it.
+working when any of their worklogs falls in it. Wage sheets are the consolidated payrolls, one per district: submitted
+when created, approved once approved for payment.
 
 ### How to Export Dashboards with Related Objects like Visualizations in OpenSearch?
 * Log in to your OpenSearch instance.
