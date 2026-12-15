@@ -110,10 +110,11 @@ section above. It includes definitions of dashboards and the visualizations cont
 
 ### PWP summary dashboard
 `import_data/opensearch_pwp_summary_dashboard.ndjson` is the PWP summary dashboard: households enrolled, KYC,
-households working in a period, payments and sub-activities, with Phase and District filters. It reads the
-`group_beneficiary` (this module), `group_project_enrollment` and `project` (project_social_protection) and
-`payment` (payroll) indexes; fill them with `python manage.py opensearch document index -i group_beneficiary
-group_project_enrollment project payment --force -p`.
+households working in a period, payments, grievances and sub-activities, with Phase and District filters. It reads
+the `group_beneficiary` (this module), `group_project_enrollment` and `project` (project_social_protection),
+`payment` (payroll) and `ticket_report` (grievance_social_protection) indexes; fill them with
+`python manage.py opensearch document index -i group_beneficiary group_project_enrollment project payment
+ticket_report --force -p`.
 
 Import the file as described above, then show it in openIMIS (Dashboards → PWP dashboard) by adding a dashboard
 named `PWP summary` under Dashboards → Manage Dashboards, with the URL:
