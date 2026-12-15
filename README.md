@@ -108,22 +108,30 @@ charts that should be accessible on the visualization page.
 * This file contains dashboard definitions that can be easily uploaded, as described in the "How to Import a Dashboard" 
 section above. It includes definitions of dashboards and the visualizations contained within them.
 
-### PWP summary dashboard
-`import_data/opensearch_pwp_summary_dashboard.ndjson` is the PWP summary dashboard: households enrolled, KYC,
-households working in a period, payments, grievances and sub-activities, with Phase and District filters. It reads
-the `group_beneficiary` (this module), `group_project_enrollment` and `project` (project_social_protection),
-`payment` (payroll) and `ticket_report` (grievance_social_protection) indexes; fill them with
-`python manage.py opensearch document index -i group_beneficiary group_project_enrollment project payment
-ticket_report --force -p`.
+### PWP report dashboards
+`import_data/opensearch_pwp_dashboards.ndjson` holds the PWP report dashboards, one per openIMIS report page, each
+with Phase and District filters:
 
-Import the file as described above, then show it in openIMIS (Dashboards → PWP dashboard) by adding a dashboard
-named `PWP summary` under Dashboards → Manage Dashboards, with the URL:
+| Report page | Dashboard | Index |
+|---|---|---|
+| Group reports (`Group`) | Households enrolled and KYC | `group_beneficiary` (this module) |
+| Beneficiary reports (`Beneficiary`) | Households working in a period and sub-activities | `group_project_enrollment`, `project` (project_social_protection) |
+| Payment reports (`Payment`) | Payees, payments and amounts disbursed | `payment` (payroll) |
+| Grievance reports (`Grievance`) | Grievances by status, category and district | `ticket_report` (grievance_social_protection) |
+
+Fill the indexes with `python manage.py opensearch document index -i group_beneficiary group_project_enrollment
+project payment ticket_report --force -p`, import the file as described above, then set the URL of each dashboard
+under Dashboards → Manage Dashboards:
 
 ```
-app/dashboards#/view/8af349f7-d7b1-52d5-a52c-13486fed59ad?embed=true&show-time-filter=true&hide-filter-bar=true&_g=(filters:!(),time:(from:now%2FM,to:now%2FM))
+Group        app/dashboards#/view/85ec182a-b044-5dd0-9d85-999b0bc482d5?embed=true&hide-filter-bar=true
+Beneficiary  app/dashboards#/view/98273660-dc5e-563f-9ac6-876e02a89e43?embed=true&show-time-filter=true&hide-filter-bar=true&_g=(filters:!(),time:(from:now%2FM,to:now%2FM))
+Payment      app/dashboards#/view/ddc361f0-8d8b-5a6f-8f25-90c2dca8cb93?embed=true&hide-filter-bar=true
+Grievance    app/dashboards#/view/fc9c0344-655e-59b0-bb46-c9b9e9a9a96a?embed=true&hide-filter-bar=true
 ```
 
-The time range is the payment period for the work panels (default: this month).
+On the Beneficiary reports page the time range is the payment period (default: this month): households count as
+working when their last worklog falls in it.
 
 ### How to Export Dashboards with Related Objects like Visualizations in OpenSearch?
 * Log in to your OpenSearch instance.
