@@ -107,7 +107,7 @@ if 'opensearch_reports' in apps.app_configs and not is_unit_test_env:
     @registry.register_document
     class GroupBeneficiaryDocument(BaseSyncDocument):
         """A household enrolled in a Phase, with its location and primary worker, for the PWP reports."""
-        DASHBOARD_NAME = 'Household enrolment'
+        DASHBOARD_NAME = 'Group'
 
         benefit_plan = opensearch_fields.ObjectField(properties={
             'code': opensearch_fields.KeywordField(),
@@ -125,13 +125,9 @@ if 'opensearch_reports' in apps.app_configs and not is_unit_test_env:
             'catchments': opensearch_fields.KeywordField(),
         })
         primary_worker = opensearch_fields.ObjectField(properties={
-            'first_name': opensearch_fields.KeywordField(),
-            'last_name': opensearch_fields.KeywordField(),
             'gender': opensearch_fields.KeywordField(),
-            'dob': opensearch_fields.DateField(),
             'age': opensearch_fields.IntegerField(),
             'age_group': opensearch_fields.KeywordField(),
-            'national_id': opensearch_fields.KeywordField(),
             'has_kyc': opensearch_fields.BooleanField(),
             'payment_provider_code': opensearch_fields.KeywordField(),
         })
