@@ -91,6 +91,19 @@ def worker_fields(individual, on=None):
     }
 
 
+def household_form_number(group, individual=None):
+    """The household's form number, as the household validation module reads it for this member, else the
+    household code; None without a household. Shared by the report indexes, so they show the same number."""
+    if group is None:
+        return None
+    form_number = None
+    if apps.is_installed("household_validation"):
+        from household_validation.identity import get_household_form_number
+
+        form_number = get_household_form_number(group, individual)
+    return form_number or group.code
+
+
 def household_enrolment_fields(group_beneficiary, on=None):
     """Everything the household enrolment document indexes besides its own columns. Ages are taken on ``on``,
     by default the enrolment date, so they don't change between reindexes."""
@@ -99,13 +112,8 @@ def household_enrolment_fields(group_beneficiary, on=None):
     location = group.location
     micro = micro_catchments(location) if location else []
     worker = primary_worker(group)
-    form_number = None
-    if apps.is_installed("household_validation"):
-        from household_validation.identity import get_household_form_number
-
-        form_number = get_household_form_number(group, worker)
     return {
-        "household": {"code": group.code, "form_number": form_number or group.code},
+        "household": {"code": group.code, "form_number": household_form_number(group, worker)},
         "location": {
             **location_levels(location),
             "micro_catchments": [item.name for item in micro],
