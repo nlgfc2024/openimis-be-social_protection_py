@@ -1,21 +1,22 @@
 """Report fields of a household enrolment (GroupBeneficiary), indexed for the OpenSearch dashboards.
 
-Kept apart from documents.py so the rules can be tested. Locations, micro-catchments and the primary worker come
-from social_protection.locations, which the enrolment export also uses, so dashboards and exports agree.
+Kept apart from documents.py so the rules can be tested. Location levels come from individual.reporting, as in
+every report index; micro-catchments and the primary worker from social_protection.locations, which the enrolment
+export also uses, so dashboards and exports agree.
 """
 from datetime import date
 
 from django.apps import apps
 
 from individual.primary_recipients import authoritative_primary_worker_memberships
+from individual.reporting import location_levels
 from social_protection.locations import (
-    LEVEL_TYPES, household_micro_catchments, location_chain, micro_catchments_by_location, single_primary_worker,
+    household_micro_catchments, location_chain, micro_catchments_by_location, single_primary_worker,
 )
 
 # Age groups of the PWP reports requirements
 AGE_GROUPS = ((18, 35, "Youth (18-35)"), (36, 60, "Middle aged (36-60)"), (61, None, "Elderly (above 60)"))
 UNDER_AGE_GROUP = "Under 18"
-LEVEL_NAMES = dict(zip(LEVEL_TYPES, ("district", "ta", "gvh", "village")))
 
 
 def completed_years(born, on):
@@ -31,16 +32,6 @@ def age_group(age):
         if age >= minimum and (maximum is None or age <= maximum):
             return label
     return UNDER_AGE_GROUP
-
-
-def _named(location):
-    return {"code": location.code, "name": location.name} if location else None
-
-
-def location_levels(location):
-    """{district, ta, gvh, village}: code and name of each level above (and including) ``location``."""
-    chain = location_chain(location)
-    return {name: _named(chain.get(level)) for level, name in LEVEL_NAMES.items()}
 
 
 def micro_catchments(location):
