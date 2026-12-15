@@ -9,7 +9,9 @@ from location.models import (
 )
 from social_protection.models import BenefitPlan, GroupBeneficiary
 from social_protection.locations import location_names
-from social_protection.reporting import age_group, completed_years, household_enrolment_fields, worker_fields
+from social_protection.reporting import (
+    age_group, completed_years, household_enrolment_fields, household_form_number, worker_fields,
+)
 
 
 class AgeGroupTest(SimpleTestCase):
@@ -89,6 +91,14 @@ class HouseholdEnrolmentFieldsTest(TestCase):
         self.assertEqual((worker["first_name"], worker["gender"], worker["age"], worker["age_group"]),
                          ("Ann", "Female", 30, "Youth (18-35)"))
         self.assertEqual((worker["national_id"], worker["has_kyc"]), ("NID1", True))
+
+    def test_form_number_falls_back_to_the_household_code(self):
+        self.assertEqual(household_form_number(self.group, self.worker), "F-100")
+        Group.objects.filter(pk=self.group.pk).update(json_ext={})
+        self.group.refresh_from_db()
+
+        self.assertEqual(household_form_number(self.group, self.worker), "HH1")
+        self.assertIsNone(household_form_number(None, self.worker))
 
     def test_a_household_without_a_primary_worker_has_none(self):
         GroupIndividual.objects.filter(individual=self.worker).update(json_ext={})
