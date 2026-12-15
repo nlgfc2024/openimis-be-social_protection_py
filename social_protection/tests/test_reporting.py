@@ -28,14 +28,14 @@ class AgeGroupTest(SimpleTestCase):
         self.assertIsNone(completed_years(None, date(2026, 1, 1)))
         self.assertIsNone(completed_years(date(2027, 1, 1), date(2026, 1, 1)))
 
-    def test_kyc_is_reported_as_present_without_the_account_details(self):
+    def test_kyc_is_reported_as_present_without_personal_or_account_details(self):
         person = Individual(first_name="Ann", last_name="Banda", dob=date(1990, 1, 1), json_ext={
             "gender": "Female", "national_id": "NID1", "account_number": "123", "account_name": "Ann Banda",
             "bank": "NBM", "payment_provider_code": "NBM",
         })
         fields = worker_fields(person, on=date(2026, 12, 11))
         self.assertEqual((fields["has_kyc"], fields["payment_provider_code"]), (True, "NBM"))
-        for secret in ("account_number", "account_name", "bank"):
+        for secret in ("first_name", "last_name", "dob", "national_id", "account_number", "account_name", "bank"):
             self.assertNotIn(secret, fields)
         person.json_ext = {"gender": "Male", "account_number": "123"}
         self.assertFalse(worker_fields(person)["has_kyc"])
@@ -88,9 +88,8 @@ class HouseholdEnrolmentFieldsTest(TestCase):
                          {"district": "RPT-R", "ta": "RPT-D", "gvh": "RPT-W", "village": "RPT-V"})
         self.assertEqual((location["micro_catchments"], location["catchments"]), (["Micro one"], ["Catchment one"]))
         worker = fields["primary_worker"]
-        self.assertEqual((worker["first_name"], worker["gender"], worker["age"], worker["age_group"]),
-                         ("Ann", "Female", 30, "Youth (18-35)"))
-        self.assertEqual((worker["national_id"], worker["has_kyc"]), ("NID1", True))
+        self.assertEqual((worker["gender"], worker["age"], worker["age_group"], worker["has_kyc"]),
+                         ("Female", 30, "Youth (18-35)", True))
 
     def test_form_number_falls_back_to_the_household_code(self):
         self.assertEqual(household_form_number(self.group, self.worker), "F-100")
