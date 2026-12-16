@@ -108,6 +108,35 @@ charts that should be accessible on the visualization page.
 * This file contains dashboard definitions that can be easily uploaded, as described in the "How to Import a Dashboard" 
 section above. It includes definitions of dashboards and the visualizations contained within them.
 
+### PWP report dashboards
+`import_data/opensearch_pwp_dashboards.ndjson` holds the PWP report dashboards, one per openIMIS report page, each
+with Phase and District filters:
+
+| Report page | Dashboard | Index |
+|---|---|---|
+| Group reports (`Group`) | Households enrolled and KYC | `group_beneficiary` (this module) |
+| Beneficiary reports (`Beneficiary`) | National summary (by district: households enrolled and worked, sub-activities, wage sheets submitted and approved), households working in a period and sub-activities | `group_beneficiary`, `group_project_enrollment`, `project` (project_social_protection), `payroll` (payroll) |
+| Payment reports (`Payment`) | Payees, payments and amounts disbursed | `payment` (payroll) |
+| Grievance reports (`Grievance`) | Grievances by status, category and district | `ticket_report` (grievance_social_protection) |
+
+Fill the indexes with `python manage.py opensearch document index -i group_beneficiary group_project_enrollment
+project payment payroll ticket_report --force -p`, import the file as described above, then set the URL of each dashboard
+under Dashboards → Manage Dashboards:
+
+```
+Group        app/dashboards#/view/85ec182a-b044-5dd0-9d85-999b0bc482d5?embed=true&hide-filter-bar=true
+Beneficiary  app/dashboards#/view/98273660-dc5e-563f-9ac6-876e02a89e43?embed=true&show-time-filter=true&hide-filter-bar=true&_g=(filters:!(),time:(from:now%2FM,to:now%2FM))
+Payment      app/dashboards#/view/ddc361f0-8d8b-5a6f-8f25-90c2dca8cb93?embed=true&hide-filter-bar=true
+Grievance    app/dashboards#/view/fc9c0344-655e-59b0-bb46-c9b9e9a9a96a?embed=true&hide-filter-bar=true
+```
+
+On the Beneficiary reports page the time range is the payment period (default: this month): households count as
+working when any of their worklogs falls in it. Wage sheets are the consolidated payrolls, one per district: submitted
+when created, approved once approved for payment.
+
+The file is generated: change `import_data/pwp_dashboards.py` and run it with the backend's Python to rewrite the
+file (`--import` also uploads it to `--osd-url`). It uses the dashboard builder of the individual module.
+
 ### How to Export Dashboards with Related Objects like Visualizations in OpenSearch?
 * Log in to your OpenSearch instance.
 * Expand the sidebar located on the left side of the page.
